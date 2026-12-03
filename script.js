@@ -29,7 +29,8 @@ input.addEventListener("input", function () {
 
         row.appendChild(numberBox);
         row.appendChild(input);
-@@ -26,126 +30,154 @@
+        daysContainer.appendChild(row);
+    }
 });
 
 /* 時間変換 */
