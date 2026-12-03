@@ -1,183 +1,80 @@
-document.addEventListener("DOMContentLoaded", () => {
-    const daysContainer = document.getElementById("days-container");
+let selectedRole = null;
+let startTime = null;
 
-    for (let i = 1; i <= 31; i++) {
-        const row = document.createElement("div");
-        row.classList.add("day-row");
-
-        const numberBox = document.createElement("div");
-        numberBox.classList.add("day-number-box", getBgClass(i));
-        numberBox.textContent = i;
-
-        const input = document.createElement("input");
-        input.type = "text";
-        input.placeholder = "0:00";
-
-        // 入力イベント
-        input.addEventListener("blur", function () {
-    formatWorkTime(this);
-    updateTotals();
-});
-
-input.addEventListener("input", function () {
-    updateTotals();
-});
-
-        row.appendChild(numberBox);
-        row.appendChild(input);
-        daysContainer.appendChild(row);
-    }
-});
-
-/* 時間変換 */
-function normalizeNumber(str) {
-    return str.replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 65248));
+// 区分選択
+function setRole(role) {
+  selectedRole = role;
+  alert("選択された区分：" + role);
 }
 
-function formatWorkTime(inputElement) {
-    let raw = normalizeNumber(inputElement.value).replace(/\D/g, "");
+// 出勤（自動入力）
+function autoCheckIn() {
+  if (!selectedRole) {
+    alert("先に『当番・サブ・通常』を選んでください");
+    return;
+  }
 
-    if (raw.length > 4) {
-        raw = raw.slice(-4);
-    }
+  if (selectedRole === "toban") startTime = "08:30";
+  if (selectedRole === "sub") startTime = "08:45";
+  if (selectedRole === "normal") startTime = "09:15";
 
-    if (raw === "") {
-        inputElement.classList.remove("input-error");
-        return;
-    }
+  document.getElementById("start-time").value = startTime;
 
-    const num = Number(raw);
-    let h, m;
-
-    if (raw.length <= 2) {
-        h = 0;
-        m = num;
-    } else {
-        h = Math.floor(num / 100);
-        m = num % 100;
-    }
-
-    if (m >= 60) {
-        inputElement.classList.add("input-error");
-        return;
-    }
-
-    inputElement.classList.remove("input-error");
-    inputElement.value = `${h}:${m.toString().padStart(2, "0")}`;
+  alert("出勤時間：" + startTime);
 }
 
+// 退勤（1500 → 15:00 に変換）
+function manualCheckout() {
+  let raw = document.getElementById("end-time").value;
 
-/* 色分けルール */
-function getBgClass(day) {
-    if (day >= 1 && day <= 10) return "bg-ppink";
-    if (day >= 11 && day <= 20) return "bg-pcream";
-    if (day >= 21 && day <= 24) return "bg-pblue";
-    if (day >= 25 && day <= 26) return "bg-pred";
-    if (day >= 27 && day <= 31) return "bg-pgray";
-    return "";
+  if (!raw) {
+    alert("退勤時間を入力してください");
+    return;
+  }
+
+  // 1500 → 15:00 に変換
+  if (raw.length === 4 && !raw.includes(":")) {
+    raw = raw.slice(0, 2) + ":" + raw.slice(2);
+  }
+
+  document.getElementById("end-time").value = raw;
+
+  alert("退勤しました：" + raw);
+
+  calculateWorkTime(startTime, raw);
 }
 
-/* 合計時間と出勤日数の計算 */
-function updateTotals() {
-    const inputs = document.querySelectorAll("#days-container input");
-    let totalMinutes = 0;
-    let workDays = 0;
-    let hasError = false;
+// 実労働時間の計算
+function calculateWorkTime(start, end) {
+  if (!start || !end) return;
 
-    inputs.forEach(input => {
-        if (input.classList.contains("input-error")) {
-            hasError = true;
-            return;
-        }
+  const [sh, sm] = start.split(":").map(Number);
+  const [eh, em] = end.split(":").map(Number);
 
-        const value = input.value.trim();
-        if (!value.includes(":")) return;
+  const startMin = sh * 60 + sm;
+  const endMin = eh * 60 + em;
 
-        workDays++;
+  const totalWork = endMin - startMin;
 
-        const [h, m] = value.split(":").map(Number);
-        totalMinutes += h * 60 + m;
-    });
+  let breakTime = 0;
 
-    const hours = Math.floor(totalMinutes / 60);
-    const minutes = totalMinutes % 60;
+  // 6時間超で45分、8時間超で60分
+  if (totalWork > 480) {
+    breakTime = 60;
+  } else if (totalWork > 360) {
+    breakTime = 45;
+  }
 
-    const totalElement = document.getElementById("total-time");
-    totalElement.textContent = `${hours}:${minutes.toString().padStart(2, "0")}`;
+  const actualWork = totalWork - breakTime;
 
-    if (hasError) {
-        totalElement.classList.add("total-error");
-    } else {
-        totalElement.classList.remove("total-error");
-    }
+  const hours = Math.floor(actualWork / 60);
+  const minutes = actualWork % 60;
 
-    document.getElementById("work-days").textContent = workDays;
+  let message = `${hours}時間 ${minutes}分`;
+
+  if (breakTime > 0) {
+    message += `（休憩${breakTime}分控除済）`;
+  }
+
+  document.getElementById("work-time").textContent = message;
 }
-
-/* 多言語対応 */
-const translations = {
-    ja: {
-        description: "勤務時間を入力して下さい。230と入力すると2：30と表示されます。順番に入力して下さい。一番下に合計時間と出勤日数が出ますので記入して下さい。",
-        total: "合計時間",
-        days: "出勤日数",
-        footer: "今月もお疲れ様でした。いつも有難うございます。"
-    },
-    en: {
-        description: "Please enter your working hours. If you enter 230, it will display as 2:30. Enter them in order. At the bottom, the total time and work days will appear, so please record them.",
-        total: "Total Time",
-        days: "Work Days",
-        footer: "Thank you for your hard work this month. We appreciate you always."
-    },
-    tl: {
-        description: "Pakilagay ang oras ng trabaho. Kapag naglagay ka ng 230, lalabas ito bilang 2:30. Pakilagay ang oras nang sunod-sunod. Sa ibaba ay lalabas ang kabuuang oras at bilang ng araw ng trabaho, pakisulat po ito.",
-        total: "Kabuuang Oras",
-        days: "Bilang ng Araw",
-        footer: "Salamat sa sipag ninyo ngayong buwan. Maraming salamat po lagi."
-    },
-    vi: {
-        description: "Vui lòng nhập giờ làm việc. Nếu nhập 230, hệ thống sẽ hiển thị thành 2:30. Hãy nhập lần lượt. Ở cuối trang sẽ hiển thị tổng giờ và số ngày làm việc, vui lòng ghi lại.",
-        total: "Tổng giờ",
-        days: "Số ngày làm",
-        footer: "Cảm ơn bạn vì sự cố gắng trong tháng này. Luôn luôn biết ơn bạn."
-    },
-    th: {
-        description: "กรุณากรอกชั่วโมงทำงาน หากใส่ 230 ระบบจะแสดงเป็น 2:30 กรุณากรอกตามลำดับ ด้านล่างสุดจะแสดงชั่วโมงรวมและจำนวนวันทำงาน กรุณาบันทึกข้อมูล",
-        total: "ชั่วโมงรวม",
-        days: "จำนวนวันทำงาน",
-        footer: "ขอบคุณสำหรับความพยายามในเดือนนี้ ขอบคุณเสมอค่ะ/ครับ"
-    },
-    lo: {
-        description: "ກະລຸນາໃສ່ເວລາເຮັດວຽກ. ຖ້າໃສ່ 230 ຈະສະແດງເປັນ 2:30. ກະລຸນາໃສ່ຕາມລຳດັບ. ທ້າຍສຸດຈະສະແດງເວລາລວມ ແລະ ຈຳນວນວັນເຮັດວຽກ, ກະລຸນາບັນທຶກ.",
-        total: "ເວລາລວມ",
-        days: "ຈຳນວນວັນ",
-        footer: "ຂອບໃຈສຳລັບຄວາມພະຍາຍາມໃນເດືອນນີ້. ຂອບໃຈເສມເສມ."
-    },
-    id: {
-        description: "Silakan masukkan jam kerja Anda. Jika Anda memasukkan 230, akan tampil sebagai 2:30. Masukkan secara berurutan. Di bagian bawah akan muncul total waktu dan jumlah hari kerja, silakan dicatat.",
-        total: "Total Waktu",
-        days: "Jumlah Hari",
-        footer: "Terima kasih atas kerja keras Anda bulan ini. Kami selalu menghargai Anda."
-    },
-    zh: {
-        description: "请输入您的工作时间。输入230时会显示为2:30。请按顺序输入。页面底部会显示总时间和出勤天数，请填写。",
-        total: "总时间",
-        days: "出勤天数",
-        footer: "本月辛苦了。一直以来非常感谢您。"
-    },
-ko: {
-    description: "근무 시간을 입력해 주세요. 230을 입력하면 2:30으로 표시됩니다. 순서대로 입력해 주세요. 맨 아래에 총 근무 시간과 출근 일수가 표시되니 기록해 주세요.",
-    total: "총 근무 시간",
-    days: "출근 일수",
-    footer: "이번 달도 고생 많으셨습니다. 항상 감사드립니다."
-}
-};
-
-document.querySelectorAll(".language-buttons button").forEach(btn => {
-    btn.addEventListener("click", () => {
-        const lang = btn.dataset.lang;
-        document.getElementById("description").textContent = translations[lang].description;
-        document.getElementById("total-label").textContent = translations[lang].total + "：";
-        document.getElementById("days-label").textContent = translations[lang].days + "：";
-        document.getElementById("footer-text").textContent = translations[lang].footer;
-    });
-});
