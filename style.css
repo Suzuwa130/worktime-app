@@ -1,30 +1,76 @@
-.role-selector {
-  display: flex;
-  gap: 10px;
-  margin-bottom: 20px;
+body {
+    font-family: sans-serif;
+    padding: 20px;
 }
 
-.role-selector button {
-  padding: 10px 20px;
-  font-size: 18px;
-  border-radius: 8px;
-  background-color: #e0f7fa;
-  border: 1px solid #0097a7;
+.language-buttons button {
+    margin-right: 5px;
+    padding: 6px 10px;
 }
 
-.container {
-  display: flex;
-  flex-direction: column;
-  gap: 25px;
+#days-container {
+    margin-top: 20px;
 }
 
-.input-block {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+.day-row {
+    display: flex;
+    align-items: center;
+    margin-bottom: 10px;
 }
 
-#work-time {
-  font-size: 20px;
-  font-weight: bold;
+/* □で囲んだ数字（大きく・中央揃え） */
+
+.day-number-box {
+    width: 42px;
+    height: 42px;
+    border: 2px solid #ccc;
+    border-radius: 8px;
+    font-size: 24px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 10px;
+    background: #fff;
+    color: #000;   /* ← 数字は黒で固定 */
+}
+
+/* 背景色（濃いめ） */
+.bg-ppink { background-color: #ff8fc4; }     /* 1～10 ピンク（濃い） */
+.bg-pcream { background-color: #f5d77b; }    /* 11～20 クリーム（濃い） */
+.bg-pblue { background-color: #6ec6ff; }     /* 21～24 水色（濃い） */
+.bg-pred { background-color: #ff6b6b; }      /* 25～26 赤（濃い） */
+.bg-pgray { background-color: #b5b5b5; }     /* 27～31 灰色（濃い） */
+
+/* 色分け */
+.range-pink { color: #ff7eb8; }     /* 1～10 ピンク */
+.range-cream { color: #d9b777; }    /* 11～20 クリーム */
+.range-blue { color: #6ecbff; }     /* 21～24 水色 */
+.range-red { color: #ff4d4d; }      /* 25～26 赤 */
+.range-gray { color: #9e9e9e; }     /* 27～31 灰色 */
+
+/* 時間入力欄：丸みのある四角 + 太い緑線 */
+input[type="text"] {
+    width: 90px;
+    padding: 8px;
+    font-size: 20px;
+    border: 3px solid #00a651;   /* 太い緑線 */
+    border-radius: 10px;         /* 角丸 */
+    outline: none;
+    text-align: center;
+    background-color: #ffffff;
+}
+
+.summary {
+    margin-top: 20px;
+    font-size: 20px;
+}
+.input-error {
+    border: 3px solid #ff4d4d;
+    background-color: #ffecec;
+}
+
+.total-error {
+    border: 3px solid #ff4d4d;
+    background-color: #ffecec;
 }
